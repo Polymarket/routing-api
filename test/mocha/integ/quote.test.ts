@@ -2122,7 +2122,7 @@ describe('quote', function () {
           await callAndExpectFail(quoteReq, {
             status: 400,
             data: {
-              detail: '"amount" length must be less than or equal to 77 characters long',
+              detail: '"amount" length must be less than or equal to 78 characters long',
               errorCode: 'VALIDATION_ERROR',
             },
           })

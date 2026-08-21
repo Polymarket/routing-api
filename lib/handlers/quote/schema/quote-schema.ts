@@ -1,4 +1,4 @@
-import BaseJoi from '@hapi/joi'
+import BaseJoi, { CustomHelpers } from '@hapi/joi'
 import { SUPPORTED_CHAINS } from '../../injector-sor'
 
 const Joi = BaseJoi.extend((joi) => ({
@@ -19,6 +19,24 @@ const Joi = BaseJoi.extend((joi) => ({
   },
 }))
 
+const MAX_UINT256_DECIMAL = '115792089237316195423570985008687907853269984665640564039457584007913129639935'
+
+const uint256DecimalString = () =>
+  Joi.string()
+    .pattern(/^[0-9]+$/)
+    .max(MAX_UINT256_DECIMAL.length)
+    .custom((value: string, helpers: CustomHelpers) => {
+      const normalized = value.replace(/^0+/, '') || '0'
+      if (
+        normalized.length > MAX_UINT256_DECIMAL.length ||
+        (normalized.length === MAX_UINT256_DECIMAL.length && normalized > MAX_UINT256_DECIMAL)
+      ) {
+        return helpers.error('uint256.max')
+      }
+      return value
+    })
+    .messages({ 'uint256.max': '{{#label}} must be less than or equal to 2^256 - 1' })
+
 export const QuoteQueryParamsJoi = Joi.object({
   tokenInAddress: Joi.string().alphanum().max(42).required(),
   tokenInChainId: Joi.number()
@@ -28,10 +46,7 @@ export const QuoteQueryParamsJoi = Joi.object({
   tokenOutChainId: Joi.number()
     .valid(...SUPPORTED_CHAINS.values())
     .required(),
-  amount: Joi.string()
-    .pattern(/^[0-9]+$/)
-    .max(77) // TODO: validate < 2**256
-    .required(),
+  amount: uint256DecimalString().required(),
   type: Joi.string().valid('exactIn', 'exactOut').required(),
   recipient: Joi.string()
     .pattern(new RegExp(/^0x[a-fA-F0-9]{40}$/))
@@ -51,9 +66,7 @@ export const QuoteQueryParamsJoi = Joi.object({
   permitSignature: Joi.string().optional(),
   permitNonce: Joi.string().optional(),
   permitExpiration: Joi.number().optional(),
-  permitAmount: Joi.string()
-    .pattern(/^[0-9]+$/)
-    .max(77),
+  permitAmount: uint256DecimalString().optional(),
   permitSigDeadline: Joi.number().optional(),
   // TODO: Remove once universal router is no longer behind a feature flag.
   enableUniversalRouter: Joi.boolean().optional().default(false),
